@@ -23,16 +23,15 @@ def calculate_four_factors(df):
     return df
 # to prevent data leakage
 def calculate_cumulative_stats(df):
-    df = df.sort_values(by=['Season','TeamID','Daynum'])
-    grouped = df.groupby(['Season','TeamID'])
+    df = df.sort_values(by=['Season','TeamID','DayNum'])
     # defining the columns
     stats_cols=['Team_eFG%', 'Team_TO_Rate', 'Team_OR_Rate', 'Team_FT_Rate',
         'Opp_eFG%', 'Opp_TO_Rate', 'Opp_OR_Rate', 'Opp_FT_Rate']
     
-    # 3. Define the new column names
+    
     avg_cols = ['Avg_' + col for col in stats_cols]
     
-    # 4. The Engine: Group, calculate expanding mean, shift, and assign back
+    #The Engine: Group, calculate expanding mean, shift, and assign back
     df[avg_cols] = df.groupby(['Season', 'TeamID'])[stats_cols].transform(
         lambda x: x.expanding().mean().shift(1)
     )
