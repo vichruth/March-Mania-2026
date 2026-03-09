@@ -22,3 +22,18 @@ def train_xgboost(matrix_path):
         tree_method='hist',# highly optimised binning for tabular data
         early_stopping_rounds=50# like a rev limiter of car to stoop the accuracy from getting worse 
     )
+    # now model fitting code
+    model.fit(
+        X_train,Y_train,
+        eval_set=[(X_Val,Y_Val)],
+        verbose=100# to print an update every 100 trees 
+    )
+    # predicting probabaility with loss functions
+    val_preds = model.predict_proba(X_val)[:, 1]
+    loss = log_loss(y_val, val_preds)
+    print("Log loss is:{loss:.4f}")
+    # saving the model
+    joblib.dump(model,'models/xgb_engine.py')
+    return model
+if __name__ == "__main__":
+    train_xgboost_model("data/processed/training_matrix.csv")
