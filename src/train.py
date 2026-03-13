@@ -73,7 +73,7 @@ def build_training_matrix(tourney_file_path, features_file_path):
     return df
 
 if __name__ == "__main__":
-    # Test block to verify the engine compiles
-    # final_matrix = build_training_matrix("data/raw/MNCAATourneyCompactResults.csv", "data/processed/features.csv")
-    # print(final_matrix.head())
-    pass
+    print("Building the training matrix...")
+    final_matrix = build_training_matrix("data/raw/MNCAATourneyCompactResults.csv", "data/processed/features.csv")
+    final_matrix.to_csv("data/processed/training_matrix.csv", index=False)    
+    print("Matrix successfully saved to data/processed/training_matrix.csv!")
