@@ -1,5 +1,3 @@
-# config.py - The Central Nervous System
-
 import os
 
 # Base paths
