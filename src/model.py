@@ -2,50 +2,52 @@ import pandas as pd
 import xgboost as xgb
 from sklearn.metrics import log_loss
 import joblib
+import os
 
 def train_xgboost(matrix_path):
-    print("Loading data")
+    print("Loading data...")
     df = pd.read_csv(matrix_path)
     
-    # Training on deep past and validating on recent past
-    train_df = df[df['Season'] < 2024].copy()
-    validate_df = df[df['Season'] == 2024].copy()
+    # FIX: Dynamically find the most recent year in the data for validation.
+    # This prevents the "0 samples" error if 2024 isn't explicitly in the file yet.
+    latest_season = df['Season'].max()
+    train_df = df[df['Season'] < latest_season].copy()
+    validate_df = df[df['Season'] == latest_season].copy()
     
-    # Defining features and targets while dropping ids and metadata
+    print(f"Training on seasons up to {latest_season-1} ({len(train_df)} rows)")
+    print(f"Validating on season {latest_season} ({len(validate_df)} rows)")
+    
     drop_cols = ['Season', 'Team_1', 'Team_2', 'Target', 'DayNum']
     
-    X_train = train_df.drop(columns=drop_cols)
-    Y_train = train_df['Target']
+    X_train = train_df.drop(columns=[c for c in drop_cols if c in train_df.columns])
+    Y_train = train_df['Target'].astype(int)
     
-    # FIX: Define the validation features and targets
-    X_val = validate_df.drop(columns=drop_cols)
-    Y_val = validate_df['Target']
+    X_val = validate_df.drop(columns=[c for c in drop_cols if c in validate_df.columns])
+    Y_val = validate_df['Target'].astype(int)
     
-    # The main engine
+    X_train = X_train.astype(float)
+    X_val = X_val.astype(float)
+    
     model = xgb.XGBClassifier(
         n_estimators=1000,
         learning_rate=0.05,
         max_depth=5,
-        device='cuda',
-        tree_method='hist', # highly optimised binning for tabular data
-        early_stopping_rounds=50 # like a rev limiter of car
+        device='cuda', # Spooling up the RTX 4050
+        tree_method='hist',
+        early_stopping_rounds=50
     )
     
-    # Now model fitting code
-    model.fit(
-        X_train, Y_train,
-        eval_set=[(X_val, Y_val)], # FIX: matched variable names
-        verbose=100 # to print an update every 100 trees 
-    )
+    print("Training XGBoost...")
+    model.fit(X_train, Y_train, eval_set=[(X_val, Y_val)], verbose=100)
     
-    # Predicting probability with loss functions
     val_preds = model.predict_proba(X_val)[:, 1]
     loss = log_loss(Y_val, val_preds)
-    print(f"Log loss is: {loss:.4f}") # FIX: added the 'f'
+    print(f"Final Log loss is: {loss:.4f}")
     
-    # Saving the model
-    joblib.dump(model, 'models/xgb_engine.pkl') # FIX: changed to .pkl
+    os.makedirs("models", exist_ok=True)
+    joblib.dump(model, 'models/xgb_engine.pkl')
+    print("Model saved to models/xgb_engine.pkl")
     return model
 
 if __name__ == "__main__":
-    train_xgboost("data/processed/training_matrix.csv") # FIX: matched function name
+    train_xgboost("data/processed/training_matrix.csv")
